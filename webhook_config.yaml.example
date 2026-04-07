@@ -1,0 +1,16 @@
+api_base_url: " http://localhost:3002\
+poll_interval_seconds: 15
+cursor_path: \data/webhook_cursor.json\
+quorum_threshold: 0.8
+
+webhooks:
+ - name: \discord-alerts\
+ url: \https://discord.com/api/webhooks/YOUR_ID/YOUR_TOKEN\
+ type: \discord\
+ min_severity: \high\
+ enabled: false
+ - name: \generic-endpoint\
+ url: \https://webhook.site/YOUR_UUID\
+ type: \generic\
+ min_severity: \info\
+ enabled: true

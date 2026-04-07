@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PostFiat Governance Dashboard</title>
+<style>
+:root {
+  --bg-primary: #ffffff;
+  --bg-secondary: #f5f4f0;
+  --bg-tertiary: #eae9e4;
+  --bg-danger: #FCEBEB;
+  --bg-warning: #FAEEDA;
+  --bg-info: #E6F1FB;
+  --bg-success: #EAF3DE;
+  --text-primary: #1a1a1a;
+  --text-secondary: #5F5E5A;
+  --text-tertiary: #888780;
+  --text-danger: #A32D2D;
+  --text-warning: #854F0B;
+  --text-info: #185FA5;
+  --text-success: #3B6D11;
+  --border-tertiary: rgba(0,0,0,0.15);
+  --border-primary: rgba(0,0,0,0.4);
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "SF Mono", "Fira Code", "Fira Mono", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg-primary: #1a1a1a;
+    --bg-secondary: #2c2c2a;
+    --bg-tertiary: #3d3d3a;
+    --bg-danger: rgba(227,75,74,0.12);
+    --bg-warning: rgba(186,117,23,0.12);
+    --bg-info: rgba(55,138,221,0.12);
+    --bg-success: rgba(99,153,34,0.12);
+    --text-primary: #e8e6de;
+    --text-secondary: #B4B2A9;
+    --text-tertiary: #888780;
+    --text-danger: #F09595;
+    --text-warning: #FAC775;
+    --text-info: #85B7EB;
+    --text-success: #C0DD97;
+    --border-tertiary: rgba(255,255,255,0.12);
+    --border-primary: rgba(255,255,255,0.3);
+  }
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font-sans);background:var(--bg-tertiary);color:var(--text-primary);padding:24px}
+.container{max-width:1200px;margin:0 auto}
+
+.header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;padding:16px 20px;background:var(--bg-primary);border-radius:var(--radius-lg);border:0.5px solid var(--border-tertiary)}
+.header-left h1{font-size:18px;font-weight:600;margin-bottom:2px}
+.header-left p{font-size:12px;color:var(--text-tertiary)}
+.header-right{display:flex;align-items:center;gap:12px;font-size:12px;color:var(--text-secondary)}
+.conn-dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.conn-dot.ok{background:#1D9E75}
+.conn-dot.err{background:#E24B4A}
+
+.stats-bar{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:20px}
+.stat-card{background:var(--bg-primary);border-radius:var(--radius-md);padding:12px 14px;border:0.5px solid var(--border-tertiary)}
+.stat-card .lbl{font-size:11px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.4px;margin-bottom:2px}
+.stat-card .val{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+
+.panel{background:var(--bg-primary);border-radius:var(--radius-lg);padding:20px;border:0.5px solid var(--border-tertiary);margin-bottom:16px}
+.panel-title{font-size:14px;font-weight:600;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.panel-title .badge{font-size:10px;font-weight:500;padding:2px 8px;border-radius:99px;background:var(--bg-info);color:var(--text-info)}
+
+.pill{display:inline-block;font-size:10px;font-weight:500;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.pill-green{background:var(--bg-success);color:var(--text-success)}
+.pill-yellow{background:var(--bg-warning);color:var(--text-warning)}
+.pill-red{background:var(--bg-danger);color:var(--text-danger)}
+.pill-blue{background:var(--bg-info);color:var(--text-info)}
+.pill-neutral{background:var(--bg-secondary);color:var(--text-secondary)}
+
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;padding:8px 10px;border-bottom:1.5px solid var(--border-primary);font-weight:500;font-size:11px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.3px;white-space:nowrap;cursor:pointer;user-select:none}
+th:hover{color:var(--text-primary)}
+td{padding:7px 10px;border-bottom:0.5px solid var(--border-tertiary);vertical-align:middle}
+tr:hover>td{background:var(--bg-secondary)}
+.mono{font-family:var(--font-mono);font-size:11px}
+
+.score-bar-bg{background:var(--bg-tertiary);width:60px;height:6px;border-radius:3px;display:inline-block;vertical-align:middle;margin-left:4px}
+.score-bar-fill{height:100%;border-radius:3px;display:block}
+
+.tooltip{position:fixed;background:#1a1a1a;color:#e8e6de;font-size:11px;padding:8px 10px;border-radius:6px;pointer-events:none;z-index:999;max-width:280px;line-height:1.4;box-shadow:0 4px 12px rgba(0,0,0,0.3)}
+
+.filter-bar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.filter-btn{font-size:11px;padding:4px 10px;border-radius:99px;border:0.5px solid var(--border-tertiary);background:transparent;color:var(--text-secondary);cursor:pointer;font-family:var(--font-sans)}
+.filter-btn:hover{background:var(--bg-secondary)}
+.filter-btn.active{background:var(--bg-info);color:var(--text-info);border-color:transparent}
+
+.timeline{max-height:500px;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+.timeline::-webkit-scrollbar{width:6px}
+.timeline::-webkit-scrollbar-thumb{background:var(--border-tertiary);border-radius:3px}
+.event-card{padding:10px 14px;border-radius:var(--radius-md);border:0.5px solid var(--border-tertiary);background:var(--bg-secondary)}
+.event-card .ec-top{display:flex;align-items:center;gap:8px;margin-bottom:4px;flex-wrap:wrap}
+.event-card .ec-ts{font-size:11px;color:var(--text-tertiary);font-variant-numeric:tabular-nums}
+.event-card .ec-addr{font-family:var(--font-mono);font-size:11px;color:var(--text-secondary)}
+.event-card .ec-details{font-size:12px;color:var(--text-secondary);line-height:1.4}
+
+.skeleton{background:linear-gradient(90deg,var(--bg-secondary) 25%,var(--bg-tertiary) 50%,var(--bg-secondary) 75%);background-size:200% 100%;animation:shimmer 1.5s infinite;border-radius:var(--radius-md)}
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+
+.error-banner{background:var(--bg-danger);color:var(--text-danger);padding:10px 16px;border-radius:var(--radius-md);margin-bottom:16px;font-size:13px;display:none}
+
+.tab-bar{display:flex;gap:0;margin-bottom:16px;border-bottom:1.5px solid var(--border-primary)}
+.tab-btn{font-size:13px;font-weight:500;padding:8px 16px;border:none;background:transparent;color:var(--text-secondary);cursor:pointer;font-family:var(--font-sans);border-bottom:2px solid transparent;margin-bottom:-1.5px}
+.tab-btn:hover{color:var(--text-primary)}
+.tab-btn.active{color:var(--text-info);border-bottom-color:var(--text-info)}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div class="header-left">
+      <h1>PostFiat Governance Dashboard</h1>
+      <p>Real-time validator health and governance events</p>
+    </div>
+    <div class="header-right">
+      <span id="updatedAt">Updated --:--:--</span>
+      <span class="conn-dot" id="connDot"></span>
+    </div>
+  </div>
+
+  <div class="error-banner" id="errorBanner"></div>
+
+  <div class="stats-bar" id="statsBar">
+    <div class="stat-card"><div class="lbl">Validators</div><div class="val" id="statTotal">--</div></div>
+    <div class="stat-card"><div class="lbl">UNL Listed</div><div class="val" style="color:#1D9E75" id="statUNL">--</div></div>
+    <div class="stat-card"><div class="lbl">Avg 24h Score</div><div class="val" style="color:#378ADD" id="statAvgScore">--</div></div>
+    <div class="stat-card"><div class="lbl">Gov Events</div><div class="val" style="color:#BA7517" id="statEvents">--</div></div>
+    <div class="stat-card"><div class="lbl">Current Ledger</div><div class="val" id="statLedger">--</div></div>
+  </div>
+
+  <div class="tab-bar">
+    <button class="tab-btn active" data-tab="validators">Validator Health</button>
+    <button class="tab-btn" data-tab="timeline">Governance Events</button>
+  </div>
+
+  <div id="tabValidators">
+    <div class="panel">
+      <div class="panel-title">Network Validators <span class="badge" id="valCount">0 validators</span></div>
+      <div style="overflow-x:auto">
+        <table><thead><tr>
+          <th data-sort="domain">Domain</th>
+          <th data-sort="pubkey">Public Key</th>
+          <th data-sort="unl">UNL</th>
+          <th data-sort="score24h">24h Score</th>
+          <th data-sort="score30d">30d Score</th>
+          <th data-sort="ledger">Ledger</th>
+          <th data-sort="version">Version</th>
+          <th data-sort="events">Events</th>
+        </tr></thead><tbody id="healthBody"><tr><td colspan="8" class="skeleton" style="height:40px"></td></tr></tbody></table>
+      </div>
+    </div>
+  </div>
+
+  <div id="tabTimeline" style="display:none">
+    <div class="panel">
+      <div class="panel-title">Governance Event Timeline</div>
+      <div class="filter-bar" id="filterBar">
+        <button class="filter-btn active" data-filter="all">All</button>
+        <button class="filter-btn" data-filter="health_signature">Health Signature</button>
+        <button class="filter-btn" data-filter="amendment_proposal">Amendment Proposal</button>
+        <button class="filter-btn" data-filter="amendment_receipt">Amendment Receipt</button>
+      </div>
+      <div class="timeline" id="timeline"><div class="skeleton" style="height:60px"></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="tooltip" id="tooltip" style="display:none"></div>
+
+<script>
+const API_BASE = window.location.origin;
+let allValidators = [];
+let allRecords = [];
+let activeFilter = 'all';
+let sortCol = 'score24h';
+let sortDir = -1;
+let tooltip = document.getElementById('tooltip');
+
+function trunc(s, n) { n = n || 8; return s ? s.slice(0, n) + '...' + s.slice(-4) : '--'; }
+function fmtTs(ts) { return ts ? new Date(ts).toLocaleString() : '--'; }
+function pct(v) { return v != null ? (v * 100).toFixed(2) + '%' : '--'; }
+
+function scoreColor(v) {
+  if (v == null) return 'var(--text-tertiary)';
+  if (v >= 0.99) return '#1D9E75';
+  if (v >= 0.95) return '#BA7517';
+  return '#E24B4A';
+}
+
+function scoreBar(v) {
+  if (v == null) return '<span style="color:var(--text-tertiary)">--</span>';
+  var c = scoreColor(v);
+  var w = Math.round(v * 100);
+  return '<span style="color:' + c + ';font-weight:500;font-variant-numeric:tabular-nums">' + pct(v) + '</span>' +
+    '<span class="score-bar-bg"><span class="score-bar-fill" style="width:' + w + '%;background:' + c + '"></span></span>';
+}
+
+async function fetchAll() {
+  try {
+    var vhsRes = await fetch(API_BASE + '/validators');
+    var govRes = await fetch(API_BASE + '/governance?page_size=200');
+    if (!vhsRes.ok) throw new Error('Validators API: ' + vhsRes.status);
+    if (!govRes.ok) throw new Error('Governance API: ' + govRes.status);
+
+    var vhsData = await vhsRes.json();
+    var govData = await govRes.json();
+
+    allValidators = vhsData.validators || [];
+    allRecords = govData.data || [];
+
+    document.getElementById('connDot').className = 'conn-dot ok';
+    document.getElementById('errorBanner').style.display = 'none';
+    document.getElementById('updatedAt').textContent = 'Updated ' + new Date().toLocaleTimeString();
+
+    renderStats();
+    renderValidators();
+    buildTimeline(allRecords);
+  } catch (e) {
+    document.getElementById('connDot').className = 'conn-dot err';
+    document.getElementById('errorBanner').textContent = 'API error: ' + e.message;
+    document.getElementById('errorBanner').style.display = 'block';
+  }
+}
+
+function renderStats() {
+  var unls = allValidators.filter(function (v) { return v.unl === 'rpc' || v.unl === true; }).length;
+  var scores24 = allValidators.map(function (v) { return parseFloat(v.agreement_24h && v.agreement_24h.score || 0); }).filter(function (s) { return s > 0; });
+  var avg = scores24.length ? (scores24.reduce(function (a, b) { return a + b; }, 0) / scores24.length) : 0;
+  var ledger = allValidators.length ? allValidators[0].current_index : '--';
+
+  document.getElementById('statTotal').textContent = allValidators.length;
+  document.getElementById('statUNL').textContent = unls;
+  document.getElementById('statAvgScore').textContent = (avg * 100).toFixed(1) + '%';
+  document.getElementById('statEvents').textContent = allRecords.length;
+  document.getElementById('statLedger').textContent = typeof ledger === 'number' ? ledger.toLocaleString() : '--';
+  document.getElementById('valCount').textContent = allValidators.length + ' validators';
+}
+
+function getEventCounts() {
+  var counts = {};
+  allRecords.forEach(function (r) {
+    var pubkey = null;
+    if (r.raw_payload && typeof r.raw_payload === 'object') {
+      pubkey = r.raw_payload.node_validator;
+    } else if (r.raw_payload && typeof r.raw_payload === 'string') {
+      try { pubkey = JSON.parse(r.raw_payload).node_validator; } catch (e) {}
+    }
+    if (pubkey) { counts[pubkey] = (counts[pubkey] || 0) + 1; }
+  });
+  return counts;
+}
+
+function renderValidators() {
+  var eventCounts = getEventCounts();
+  var enriched = allValidators.map(function (v) {
+    return Object.assign({}, v, {
+      _domain: (v.domain || '').toLowerCase(),
+      _score24h: parseFloat((v.agreement_24h && v.agreement_24h.score) || 0),
+      _score30d: parseFloat((v.agreement_30d && v.agreement_30d.score) || 0),
+      _ledger: v.current_index || 0,
+      _events: eventCounts[v.validation_public_key] || 0,
+      _unl: (v.unl === 'rpc' || v.unl === true) ? 1 : 0
+    });
+  });
+
+  enriched.sort(function (a, b) {
+    var av, bv;
+    switch (sortCol) {
+      case 'domain': av = a._domain; bv = b._domain; break;
+      case 'unl': av = a._unl; bv = b._unl; break;
+      case 'score24h': av = a._score24h; bv = b._score24h; break;
+      case 'score30d': av = a._score30d; bv = b._score30d; break;
+      case 'ledger': av = a._ledger; bv = b._ledger; break;
+      case 'events': av = a._events; bv = b._events; break;
+      default: av = a._domain; bv = b._domain;
+    }
+    if (typeof av === 'string') return av < bv ? -sortDir : av > bv ? sortDir : 0;
+    return (av - bv) * sortDir;
+  });
+
+  var html = '';
+  enriched.forEach(function (v) {
+    var unlLabel = (v.unl === 'rpc' || v.unl === true) ? '<span class="pill pill-green">UNL</span>' :
+      '<span class="pill pill-neutral">' + (v.unl || 'Peer') + '</span>';
+    var evtBadge = v._events > 0 ? '<span class="pill pill-blue">' + v._events + '</span>' : '0';
+    var verified = v.domain_verified ? ' <span style="color:#1D9E75;font-size:10px">\u2713</span>' : '';
+    var domain = v.domain ? v.domain + verified : '<span style="color:var(--text-tertiary)">--</span>';
+
+    html += '<tr>' +
+      '<td style="font-weight:500;font-size:12px">' + domain + '</td>' +
+      '<td class="mono">' + trunc(v.validation_public_key, 12) + '</td>' +
+      '<td>' + unlLabel + '</td>' +
+      '<td>' + scoreBar(v._score24h) + '</td>' +
+      '<td>' + scoreBar(v._score30d) + '</td>' +
+      '<td style="font-variant-numeric:tabular-nums;font-size:12px">' + (v.current_index ? v.current_index.toLocaleString() : '--') + '</td>' +
+      '<td style="font-size:12px;color:var(--text-secondary)">' + (v.server_version || '--') + '</td>' +
+      '<td>' + evtBadge + '</td>' +
+      '</tr>';
+  });
+  document.getElementById('healthBody').innerHTML = html;
+}
+
+function buildTimeline(records) {
+  var sorted = records.slice().sort(function (a, b) { return new Date(b.timestamp) - new Date(a.timestamp); });
+  var filtered = activeFilter === 'all' ? sorted : sorted.filter(function (r) { return r.action_type === activeFilter; });
+  var timeline = document.getElementById('timeline');
+
+  if (!filtered.length) {
+    timeline.innerHTML = '<div style="color:var(--text-tertiary);font-size:12px;padding:12px">No events match filter</div>';
+    return;
+  }
+
+  var html = '';
+  filtered.forEach(function (r) {
+    var typeBadge = getTypeBadge(r.action_type);
+    var details = '';
+    var ps, i;
+    if (r.action_type === 'health_signature') {
+      ps = (r.scores_json && r.scores_json.peer_scores) || [];
+      details = ps.map(function (p) {
+        return '<span class="pill ' + (p.status === 'jail' ? 'pill-red' : p.status === 'flag' ? 'pill-yellow' : 'pill-green') + '">' + p.status + ': ' + trunc(p.wallet, 6) + ' (' + p.score + ')</span>';
+      }).join(' ');
+    } else if (r.action_type === 'amendment_proposal') {
+      details = '<b>Action:</b> ' + ((r.raw_payload && r.raw_payload.amendment_action) || '--') +
+        ' &middot; <b>Quorum:</b> ' + ((r.raw_payload && r.raw_payload.quorum_met) ? 'Yes' : 'No') +
+        ' &middot; <b>Peers:</b> ' + ((r.raw_payload && r.raw_payload.contributing_peers && r.raw_payload.contributing_peers.length) || 0);
+    } else if (r.action_type === 'amendment_receipt') {
+      details = '<b>Result:</b> ' + ((r.scores_json && r.scores_json.result) || '--') +
+        ' &middot; <b>Ratio:</b> ' + ((r.scores_json && r.scores_json.endorsement_ratio) || '--') +
+        ' &middot; <b>Endorsements:</b> ' + ((r.scores_json && r.scores_json.endorsement_count) || '--');
+    }
+    html += '<div class="event-card">' +
+      '<div class="ec-top">' +
+        '<span class="ec-ts">' + fmtTs(r.timestamp) + '</span>' +
+        typeBadge +
+        '<span class="ec-addr">' + trunc(r.validator_address, 10) + '</span>' +
+      '</div>' +
+      '<div class="ec-details">' + details + '</div>' +
+    '</div>';
+  });
+  timeline.innerHTML = html;
+}
+
+function getTypeBadge(actionType) {
+  var map = {
+    health_signature: ['pill-green', 'Health'],
+    amendment_proposal: ['pill-blue', 'Amendment'],
+    amendment_receipt: ['pill-neutral', 'Receipt']
+  };
+  var entry = map[actionType] || ['pill-neutral', actionType];
+  return '<span class="pill ' + entry[0] + '">' + entry[1] + '</span>';
+}
+
+// Tab switching
+document.querySelectorAll('.tab-btn').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    document.querySelectorAll('.tab-btn').forEach(function (b) { b.classList.remove('active'); });
+    btn.classList.add('active');
+    document.getElementById('tabValidators').style.display = btn.dataset.tab === 'validators' ? '' : 'none';
+    document.getElementById('tabTimeline').style.display = btn.dataset.tab === 'timeline' ? '' : 'none';
+  });
+});
+
+// Sort handler
+document.querySelector('#tabValidators thead').addEventListener('click', function (e) {
+  var th = e.target.closest('th');
+  if (!th || !th.dataset.sort) return;
+  var col = th.dataset.sort;
+  if (sortCol === col) sortDir *= -1;
+  else { sortCol = col; sortDir = -1; }
+  renderValidators();
+});
+
+// Filter buttons
+document.getElementById('filterBar').addEventListener('click', function (e) {
+  var btn = e.target.closest('.filter-btn');
+  if (!btn) return;
+  document.querySelectorAll('.filter-btn').forEach(function (b) { b.classList.remove('active'); });
+  btn.classList.add('active');
+  activeFilter = btn.dataset.filter;
+  buildTimeline(allRecords);
+});
+
+fetchAll();
+setInterval(fetchAll, 30000);
+</script>
+</body>
+</html>

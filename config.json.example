@@ -1,0 +1,13 @@
+{
+  " xrpl_rpc_url\: \https://s.altnet.rippletest.net:51234\,
+ \poll_accounts\: [
+ \YOUR_ACCOUNT_1\,
+ \YOUR_ACCOUNT_2\,
+ \YOUR_ACCOUNT_3\
+ ],
+ \poll_interval_seconds\: 30,
+ \db_path\: \data/governance.db\,
+ \api_host\: \0.0.0.0\,
+ \api_port\: 3002,
+ \page_limit\: 200
+}

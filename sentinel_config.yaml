@@ -1,0 +1,20 @@
+sentinel:
+  poll_interval: 5
+  warmup_ledger_window: 500
+
+  double_sign:
+    enabled: true
+    ledger_window: 5          # max ledger gap between duplicates
+    min_occurrences: 2        # 2 identical payloads = trigger
+
+  rapid_fire:
+    enabled: true
+    max_proposals: 3          # allow up to 3 amendment_proposals...
+    ledger_window: 50         # ...within 50 ledgers
+
+  score_oscillation:
+    enabled: true
+    threshold: 1.0            # absolute score delta to trigger
+
+  webhook:
+    config_path: webhook_config.yaml

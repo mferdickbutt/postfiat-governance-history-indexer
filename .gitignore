@@ -1,0 +1,11 @@
+__pycache__/
+.venv/
+.env
+.env.*
+data/
+*.db
+*.db-shm
+*.db-wal
+config.json
+webhook_config.yaml
+*.pyc
